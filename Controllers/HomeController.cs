@@ -1,25 +1,65 @@
+
 using FST_PORTAL.Models;
+using FST_PORTAL.Services;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
+using Microsoft.Data.SqlClient;
 
-namespace FST_PORTAL.Controllers
+namespace PortalReports.Controllers;
+
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public class HomeController : Controller
 {
-    public class HomeController : Controller
+    private readonly ReportStore _store;
+    private readonly ILogger<HomeController> _logger;
+
+    public HomeController(
+        ReportStore store,
+        ILogger<HomeController> logger)
     {
-        public IActionResult Index()
+        _store = store;
+        _logger = logger;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DemoCopy(
+        long? companyId,
+        CancellationToken token)
+    {
+        var report = new Report
         {
-            return View();
+            CompanyId = companyId
+        };
+
+        if (!ModelState.IsValid)
+        {
+            report.Message = "Please select a valid company.";
         }
 
-        public IActionResult Privacy()
+        try
         {
-            return View();
+            await _store.Load(report, token);
+        }
+        catch (Exception ex) when (
+            ex is SqlException or
+            InvalidDataException or
+            IOException or
+            InvalidOperationException or
+            InvalidCastException or
+            IndexOutOfRangeException or
+            ArgumentException or
+            FormatException or
+            OverflowException)
+        {
+            _logger.LogError(
+                ex,
+                "Error loading financial statements"
+            );
+
+            report.Message = ex is InvalidDataException
+                ? ex.Message
+                : "Unable to load financial statements. Check server logs.";
         }
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+        return View(report);
     }
 }
