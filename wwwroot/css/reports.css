@@ -1,0 +1,64 @@
+﻿
+body {
+    background: #ffffff;
+    color: #212529;
+}
+
+main.container {
+    max-width: 1320px;
+}
+
+h1 {
+    font-size: 1.85rem;
+    font-weight: 600;
+}
+
+.report-form {
+    padding: 24px;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+}
+
+legend {
+    font-size: 16px;
+}
+
+.year-menu {
+    min-width: 190px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.form-check {
+    margin-bottom: 6px;
+}
+
+.table-responsive {
+    max-height: 65vh;
+    overflow: auto;
+}
+
+.table {
+    text-align: right;
+}
+
+    .table td,
+    .table th {
+        padding: 9px 12px;
+        white-space: nowrap;
+        min-width: 115px;
+    }
+
+    .table tr > :first-child {
+        text-align: left;
+        white-space: normal;
+        min-width: 260px;
+    }
+
+    .table th {
+        background: #e8eff6;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
