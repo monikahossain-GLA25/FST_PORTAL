@@ -1,0 +1,251 @@
+﻿@model PortalReports.Models.Report
+@using System.Globalization
+
+@{
+    Layout = null;
+
+    var ready =
+        Model.Message == null && Model.Years.Count > 0;
+
+    var first =
+        Model.Sheets.FirstOrDefault(s => s.Lines.Count > 0);
+
+    var company =
+        Model.Companies.FirstOrDefault(
+            c => c.Id == Model.CompanyId
+        );
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1" />
+
+    <title>Financial Report Export</title>
+
+    <link rel="stylesheet"
+          href="@Url.Content("~/lib/bootstrap/dist/css/bootstrap.min.css")" />
+
+    <link rel="stylesheet"
+          href="@Url.Content("~/css/reports.css")" />
+</head>
+
+<body>
+
+    <main class="container py-5">
+
+        <h1 class="mb-4 text-center">
+            Financial Report Export
+        </h1>
+
+        <section class="card report-form mb-4">
+
+            <!-- Company dropdown -->
+            <form method="get"
+                  action="@Url.Action("DemoCopy", "Home")">
+
+                <label class="form-label fw-bold"
+                       for="companySelect">
+                    Select Company
+                </label>
+
+                <select id="companySelect"
+                        name="companyId"
+                        class="form-select"
+                        onchange="this.form.submit()">
+
+                    <option value="">
+                        -- Select Company --
+                    </option>
+
+                    @foreach (var c in Model.Companies)
+                    {
+                        <option value="@c.Id"
+                                selected="@(c.Id == Model.CompanyId)">
+                            @c.Name
+                        </option>
+                    }
+
+                </select>
+            </form>
+
+            @if (Model.Message != null)
+            {
+                <div class="alert alert-warning mt-3">
+                    @Model.Message
+                </div>
+            }
+
+            <!-- Year dropdown -->
+            <div class="dropdown mt-4"
+                 id="yearCheckboxes">
+
+                <label class="form-label fw-bold d-block">
+                    Select Years
+                </label>
+
+                <button type="button"
+                        class="btn btn-outline-secondary dropdown-toggle"
+                        data-bs-toggle="dropdown"
+                        data-bs-auto-close="outside"
+                        disabled="@(!ready)">
+                    Choose Years
+                </button>
+
+                <ul class="dropdown-menu year-menu">
+
+                    @foreach (var year in Model.Years.OrderBy(y => y))
+                    {
+                        <li>
+                            <label class="dropdown-item">
+                                <input type="checkbox"
+                                       class="form-check-input me-2"
+                                       value="@year" />
+                                @year
+                            </label>
+                        </li>
+                    }
+
+                </ul>
+            </div>
+
+            <!-- Statement selection -->
+            <fieldset id="statementTypes"
+                      class="mt-4 mb-4">
+
+                <legend class="fw-bold">
+                    Select Statement Type(s)
+                </legend>
+
+                @foreach (var sheet in Model.Sheets)
+                {
+                    <div class="form-check">
+
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="@sheet.Filter"
+                               disabled="@(!ready || sheet.Lines.Count == 0)" />
+
+                        <label class="form-check-label"
+                               for="@sheet.Filter">
+                            @sheet.Title
+                        </label>
+
+                    </div>
+                }
+
+            </fieldset>
+
+            <button type="button"
+                    id="exportButton"
+                    data-company="@(company?.Name)"
+                    class="btn btn-success"
+                    onclick="exportFilteredData()"
+                    disabled="@(!ready)">
+
+                Export to Excel
+
+            </button>
+
+        </section>
+
+        @if (ready)
+        {
+            <h2 class="h5">@company?.Name</h2>
+
+            <ul class="nav nav-tabs">
+
+                @foreach (var sheet in Model.Sheets)
+                {
+                    <li class="nav-item">
+
+                        <button type="button"
+                                class="nav-link @(sheet == first ? "active" : "")"
+                                data-bs-toggle="tab"
+                                data-bs-target="@("#" + sheet.Tab)"
+                                disabled="@(sheet.Lines.Count == 0)">
+
+                            @sheet.Title
+
+                        </button>
+
+                    </li>
+                }
+
+            </ul>
+
+            <div class="tab-content">
+
+                @foreach (var sheet in Model.Sheets)
+                {
+                    <div id="@sheet.Tab"
+                         class="tab-pane @(sheet == first ? "show active" : "")">
+
+                        <div class="table-responsive">
+
+                            <table class="table table-bordered table-striped table-hover">
+
+                                <thead>
+                                    <tr>
+
+                                        <th>Particulars</th>
+
+                                        @foreach (var year in Model.Years)
+                                        {
+                                            <th>@year</th>
+                                        }
+
+                                    </tr>
+                                </thead>
+
+                                <tbody id="@sheet.Body">
+
+                                    @foreach (var line in sheet.OrderedLines)
+                                    {
+                                        <tr class="@(line.Highlighted ? "fw-bold" : "")">
+
+                                            <td>@line.Label</td>
+
+                                            @foreach (var year in Model.Years)
+                                            {
+                                                line.Values.TryGetValue(
+                                                    year, out var value
+                                                );
+
+                                                <td>
+                                                    @(value?.ToString(
+                                                        "#,0.00##########################",
+                                                        CultureInfo.InvariantCulture
+                                                    ))
+                                                </td>
+                                            }
+
+                                        </tr>
+                                    }
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+        }
+
+    </main>
+
+    <script src="@Url.Content("~/lib/bootstrap/dist/js/bootstrap.bundle.min.js")"></script>
+
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <script src="@Url.Content("~/js/report-filename.js")"></script>
+
+    <script src="@Url.Content("~/js/democopy.js")"></script>
+
+</body>
+</html>
